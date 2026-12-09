@@ -5,39 +5,39 @@
 
 Built as a portfolio project for the ASOS *Senior Machine Learning Engineer (MLOps), Search & Recommendations* role. The retailer, its customers and the two-tower model are **simulated** with known truth (see [Limits](#limits)); the serving code, the infrastructure and the release tooling are real. No ASOS data, name in code, or brand asset is used.
 
-## Results (dev world, run once)
+## Results (held-out world, run once)
 
 | | Nightly index (status quo shape) | **This repo** |
 |---|---:|---:|
 | Recommendation slots showing a size that has already sold out | 21% | **0.0%** |
-| Failed bag adds per 1,000 sessions (customer picks a size that is gone) | 137 | **0.6** |
-| £ per 1,000 sessions after returns | 120 | **142** (+21.8, 95% CI 13.9 to 30.8) |
-| Impressions per new arrival on its first day | 6 | **26** |
-| Ranking candidates decided correctly (of 3) | 2 shipping on offline metrics, 1 with a conversion A/B | **3** with the release ladder |
-| Sessions shown a model that should not have shipped | 119,000 / 126,896 | **0** |
-| Minutes over the 120 ms p99 SLO through the peak | 22 with CPU autoscaling alone | **0** |
+| Failed bag adds per 1,000 sessions (customer picks a size that is gone) | 133 | **0.6** |
+| £ per 1,000 sessions after returns | 123 | **140** (+16.7, 95% CI 8.5 to 24.8) |
+| Impressions per new arrival on its first day | 6 | **25** |
+| Ranking candidates decided correctly (of 3) | 1 shipping on offline metrics, 2 with a conversion A/B | **3** with the release ladder |
+| Sessions shown a model that should not have shipped | 238,000 / 175,367 | **10,240** |
+| Minutes over the 120 ms p99 SLO through the peak | 23 with CPU autoscaling alone | **0** |
 | Stock stream stale after a consumer crash during a drop | 39 hours without an alert | **page in 1 h, 0 extra failed bag adds** |
 
-301,000 sessions over 35 days from 30,000 customers; 8,000 items at the start and 2,380 new arrivals. The 24 pre-registered claims have not been checked on the held-out world yet (lock: `not run yet`).
+301,000 sessions over 35 days from 30,000 customers; 8,000 items at the start and 2,380 new arrivals. 21 of 24 pre-registered claims held on the held-out world (lock: `claims_commit: 96f76cbc9363362127914287cd4a184af2223592; results_sha256_16: 51457f8e652b2b26`).
 
 ![Value per 1,000 sessions by day and design](docs/charts/designs.svg)
 
 ### What the numbers say
 
-1. **Freshness is worth more than a better model.** Keeping the index and stock current, in the customer's size, earns 18% more per session after returns than a nightly index and 96% more than nightly batch carousels. A stock filter that ignores size barely helps: whole items rarely sell out; a customer's size does.
-2. **Conversion is the wrong release metric for fashion.** The candidate that chases popular, hot items lifts orders by +24.5 per 1,000 sessions in a two-week A/B test, so a conversion test ships it; after returns it loses -105.3 £ per 1,000 sessions. The ladder's canary, judged on value after *predicted* returns (real returns arrive one to two weeks later), stops it.
-3. **Serving bugs need a serving check.** A genuinely better model with prices read in pence at serving passes offline evaluation and interleaving; it would have cost -137.7 £ per 1,000 sessions. The shadow stage recomputes serving features with the training pipeline and stops it before any customer sees it.
-4. **The peak is planned, not absorbed.** App push campaigns double traffic within a minute; CPU autoscaling alone spends 22 minutes over the latency SLO and fails 424,100 requests. Scheduled floors for known spikes plus shedding overflow to precomputed carousels take that to 0 for £219 over the eight days, against £712 for a fleet sized for the peak all week.
-5. **Stock freshness needs an SLO of its own.** A malformed event in a new collection's feed stops the stock consumer at noon on a peak day. Without an alert the stream is stale for 39 hours (lag up to 21 h, as the backlog drains at peak), causing 347 extra failed bag adds and 46 lost orders, and using 5.4× the month's freshness error budget. With the freshness SLO the page goes out within 1 h and the runbook's serve-time stock check stops the damage.
+1. **Freshness is worth more than a better model.** Keeping the index and stock current, in the customer's size, earns 14% more per session after returns than a nightly index and 59% more than nightly batch carousels. A stock filter that ignores size barely helps: whole items rarely sell out; a customer's size does.
+2. **Conversion is the wrong release metric for fashion.** The candidate that chases popular, hot items lifts orders by +20.8 per 1,000 sessions in a two-week A/B test, so a conversion test ships it; after returns it loses -78.4 £ per 1,000 sessions. The ladder's canary, judged on value after *predicted* returns (real returns arrive one to two weeks later), stops it.
+3. **Serving bugs need a serving check.** A genuinely better model with prices read in pence at serving passes offline evaluation and interleaving; it would have cost -130.4 £ per 1,000 sessions. The shadow stage recomputes serving features with the training pipeline and stops it before any customer sees it.
+4. **The peak is planned, not absorbed.** App push campaigns double traffic within a minute; CPU autoscaling alone spends 23 minutes over the latency SLO and fails 442,661 requests. Scheduled floors for known spikes plus shedding overflow to precomputed carousels take that to 0 for £219 over the eight days, against £726 for a fleet sized for the peak all week.
+5. **Stock freshness needs an SLO of its own.** A malformed event in a new collection's feed stops the stock consumer at noon on a peak day. Without an alert the stream is stale for 39 hours (lag up to 21 h, as the backlog drains at peak), causing 316 extra failed bag adds and 63 lost orders, and using 5.4× the month's freshness error budget. With the freshness SLO the page goes out within 1 h and the runbook's serve-time stock check stops the damage.
 
 ### Catalogue freshness: every design, same customers and same luck
 
 | Design | Sold-out sizes shown | Failed bag adds / 1k sessions | Orders / 1k | Returned | £ / 1k after returns | New items seen on day one | Impressions per new item, day one |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Nightly batch carousels (status quo) | 20.2% | 118.4 | 136 | 41% | 73 | 91% | 6.2 |
-| Nightly index, real-time ranking | 21.0% | 137.5 | 153 | 39% | 120 | 92% | 6.1 |
-| Nightly index + stock filter (any size) | 21.0% | 137.3 | 153 | 39% | 120 | 92% | 6.1 |
-| **Streaming upserts + size-aware stock (this repo)** | 0.0% | 0.6 | 193 | 40% | **142** | 100% | 25.5 |
+| Nightly batch carousels (status quo) | 20.1% | 114.1 | 133 | 41% | 88 | 91% | 6.0 |
+| Nightly index, real-time ranking | 20.7% | 133.0 | 150 | 39% | 123 | 91% | 5.9 |
+| Nightly index + stock filter (any size) | 20.7% | 133.0 | 151 | 39% | 123 | 91% | 5.9 |
+| **Streaming upserts + size-aware stock (this repo)** | 0.0% | 0.6 | 189 | 40% | **140** | 100% | 25.4 |
 
 ### Model releases
 
@@ -45,15 +45,15 @@ Built as a portfolio project for the ASOS *Senior Machine Learning Engineer (MLO
 
 | Candidate | Truth if shipped (£ / 1k) | Offline | Shadow (skew) | Interleaving | Canary (after predicted returns) | Conversion A/B |
 |---|---:|---|---|---|---|---|
-| `cand_better`: leans on taste, avoids likely returns | +12.4 (3.4 to 21.4) | ✅ NDCG -1.3% | ✅ features match | ✅ preferred 50% | ✅ +4.5p/session (low +0.5p) | no: orders +3.4 / 1k |
-| `cand_skew`: the better model, with prices in pence at serving | -137.7 (-149.7 to -125.5) | ✅ NDCG -1.3% | ⛔ 100% of price fit differ | ✅ preferred 51% | ⛔ -11.6p/session (low -15.2p) | no: orders -6.8 / 1k |
-| `cand_trend`: chases popular and hot items | -105.3 (-131.0 to -80.3) | ⛔ NDCG -6.9% | ✅ features match | ✅ preferred 57% | ⛔ -9.6p/session (low -13.6p) | ships: orders +24.5 / 1k |
+| `cand_better`: leans on taste, avoids likely returns | +8.5 (-1.5 to 18.6) | ✅ NDCG -1.3% | ✅ features match | ✅ preferred 48% | ⛔ -0.4p/session (low -4.7p) | no: orders +2.0 / 1k |
+| `cand_skew`: the better model, with prices in pence at serving | -130.4 (-143.1 to -117.0) | ✅ NDCG -1.3% | ⛔ 100% of price fit differ | ✅ preferred 50% | ⛔ -7.1p/session (low -11.4p) | no: orders -3.8 / 1k |
+| `cand_trend`: chases popular and hot items | -78.4 (-103.5 to -51.4) | ⛔ NDCG -7.9% | ✅ features match | ✅ preferred 55% | ⛔ -8.2p/session (low -12.5p) | ships: orders +20.8 / 1k |
 
 | How the team decides | Right calls | Sessions shown a model that should not ship | £ / 1k vs production, all three candidates |
 |---|---:|---:|---:|
-| Ship on offline metrics | 2 of 3 | 119,000 | -121.5 |
-| Two-week A/B on conversion | 1 of 3 | 126,896 | -87.0 |
-| **Release ladder (this repo)** | 3 of 3 | 0 | **+5.8** |
+| Ship on offline metrics | 1 of 3 | 238,000 | -114.0 |
+| Two-week A/B on conversion | 2 of 3 | 175,367 | -78.3 |
+| **Release ladder (this repo)** | 3 of 3 | 10,240 | **+1.8** |
 
 Offline: NDCG@10 on last week's logged slates with clicks re-weighted by position propensity, a floor rather than a gate, because logs favour the model that produced them. Shadow: the candidate's serving features logged for live requests and recomputed by the training pipeline; any feature that disagrees on more than 1% of values stops it. Interleaving: team-draft, 10% of customers, two days. Canary: 25% of customers for five days; value per session after predicted returns may not fall by more than £0.04 at 90% confidence, and bag adds may not fall by more than 15%.
 
@@ -63,19 +63,19 @@ Offline: NDCG@10 on last week's logged slates with clicks re-weighted by positio
 
 | Fleet policy | Minutes over the 120 ms p99 SLO | Requests failed | Served the fallback carousel | Fleet cost, 8 days |
 |---|---:|---:|---:|---:|
-| Fixed fleet sized for a normal evening | 3,522 | 214,388,971 | 0 | £148 |
-| Fixed fleet sized for the peak, all week | 0 | 0 | 0 | £712 |
-| Autoscaling on CPU | 22 | 424,100 | 0 | £209 |
-| Autoscaling + scheduled floors for known spikes | 3 | 70,991 | 0 | £219 |
-| **… + shed overflow to precomputed carousels (this repo)** | 0 | 0 | 73,757 | £219 |
+| Fixed fleet sized for a normal evening | 3,514 | 214,878,621 | 0 | £148 |
+| Fixed fleet sized for the peak, all week | 0 | 0 | 0 | £726 |
+| Autoscaling on CPU | 23 | 442,661 | 0 | £209 |
+| Autoscaling + scheduled floors for known spikes | 3 | 71,932 | 0 | £219 |
+| **… + shed overflow to precomputed carousels (this repo)** | 0 | 0 | 82,999 | £219 |
 
-Service time per request comes from the Go gateway's load test: 1.1 ms of CPU at the study's catalogue size and 10.7 ms at 85,000 items (10.72 ms used here). Traffic (7,561 requests a second at the worst minute), pod and node start times, and the vCPU price are assumptions, stated in `configs/platform.yml`.
+Service time per request comes from the Go gateway's load test: 1.1 ms of CPU at the study's catalogue size and 10.7 ms at 85,000 items (10.72 ms used here). Traffic (7,616 requests a second at the worst minute), pod and node start times, and the vCPU price are assumptions, stated in `configs/platform.yml`.
 
 ### Stock stream incident
 
 ![Stock lag during the incident](docs/charts/incident.svg)
 
-Keyed by brand instead of item, the same peak with no incident lags up to 25 minutes (4 hours over the SLO) because one brand's peak lands on one consumer; keyed by item it peaks at 2 minutes.
+Keyed by brand instead of item, the same peak with no incident lags up to 4 minutes (0 hours over the SLO) because one brand's peak lands on one consumer; keyed by item it peaks at 2 minutes.
 
 ## How it works
 
@@ -121,7 +121,7 @@ fdm release cand_better      # the release ladder for one model
 cd dashboard && npm ci && npm run dev
 ```
 
-The study took 592 s on a laptop.
+The study took 569 s on a laptop.
 
 ## Pre-registered claims
 
@@ -129,30 +129,30 @@ Written after the dev run, committed, then checked once on a held-out world gene
 
 | Claim | Check | Dev | Held-out |
 |---|---|---:|---:|
-| With streaming, size-aware stock, under 1% of recommendation slots show a size that has sold out | `designs.streaming.oos_slot_share <= 0.01` | 0 | not run |
-| A nightly index shows a sold-out size in at least 10% of slots | `designs.nightly.oos_slot_share >= 0.10` | 0.2099 | not run |
-| Streaming earns more per session after returns than a nightly index (95% interval above zero) | `designs.paired.streaming_vs_nightly.lo > 0` | 13.9 | not run |
-| Streaming earns at least £20 more per 1,000 sessions than nightly batch carousels, at the low end of the interval | `designs.paired.streaming_vs_precompute.lo >= 20` | 55.3 | not run |
-| Failed bag adds fall from at least 50 to at most 5 per 1,000 sessions | `designs.nightly.bag_fail_per_1k - 10 * designs.streaming.bag_fail_per_1k >= 45` | 131.7 | not run |
-| New arrivals get at least twice the first-day impressions | `designs.streaming.new_item_impressions_24h >= 2 * designs.nightly.new_item_impressions_24h` | 25.5 | not run |
-| A stock filter that ignores size adds under £5 per 1,000 sessions to a nightly index | `designs.nightly_stock.net_per_1k - designs.nightly.net_per_1k <= 5` | 0 | not run |
-| The release ladder ships the better model and stops both bad ones | `release.right_calls.platform == 3` | 3 | not run |
-| No session is shown a model that should not ship | `release.exposed_to_wrong_model.platform == 0` | 0 | not run |
-| A two-week conversion A/B ships the model that sells more and keeps less | `release.candidates.cand_trend.stages.ab.ship == 1` | 1 | not run |
-| Shipped to everyone, the trend chaser loses value after returns (whole interval below zero) | `release.candidates.cand_trend.oracle_net_vs_prod.hi < 0` | -80.3 | not run |
-| The canary, judged on value after predicted returns, stops the trend chaser | `release.candidates.cand_trend.stages.canary.pass == 0` | 0 | not run |
-| The shadow skew check stops the model with prices in pence before any customer sees it | `release.candidates.cand_skew.stages.shadow.pass == 0` | 0 | not run |
-| The genuinely better model ships through the ladder | `release.candidates.cand_better.paths.platform.ship == 1` | 1 | not run |
-| Across the three candidates the ladder is worth at least £40 per 1,000 sessions more than a conversion A/B | `release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.ab_conversion >= 40` | 92.8 | not run |
-| and at least £40 more than shipping on offline metrics | `release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.offline_only >= 40` | 127.3 | not run |
-| The freshness SLO pages within an hour of the consumer stopping | `incident.slo_alert.detected_after_hours <= 1` | 1 | not run |
-| Without an alert the stock view is stale for at least 12 hours | `incident.no_alert.hours_stale >= 12` | 39 | not run |
-| With the page and runbook, extra failed bag adds are under a fifth of the unalerted incident's | `5 * incident.slo_alert.vs_clean.failed_bag_adds_extra <= incident.no_alert.vs_clean.failed_bag_adds_extra` | 0 | not run |
-| Keyed by brand, the stock stream lags at least 5 minutes more at peak than keyed by item | `incident.brand_key.max_lag_minutes - incident.brand_key.item_key_max_lag_minutes >= 5` | 23.3 | not run |
-| Scheduled floors plus shedding keep every minute of the peak inside the latency SLO | `capacity.hpa_prescale_shed.minutes_over_slo == 0` | 0 | not run |
-| CPU autoscaling alone spends at least 5 minutes over the SLO | `capacity.hpa.minutes_over_slo >= 5` | 22 | not run |
-| and the planned fleet costs under half of a fleet sized for the peak all week | `2 * capacity.hpa_prescale_shed.cost_gbp <= capacity.static_peak.cost_gbp` | 438 | not run |
-| A fleet sized for a normal evening fails at least 5% of peak-week requests | `capacity.static_normal.error_share >= 0.05` | 0.2325 | not run |
+| With streaming, size-aware stock, under 1% of recommendation slots show a size that has sold out | `designs.streaming.oos_slot_share <= 0.01` | 0 | ✅ 0 |
+| A nightly index shows a sold-out size in at least 10% of slots | `designs.nightly.oos_slot_share >= 0.10` | 0.2099 | ✅ 0.2073 |
+| Streaming earns more per session after returns than a nightly index (95% interval above zero) | `designs.paired.streaming_vs_nightly.lo > 0` | 13.9 | ✅ 8.5 |
+| Streaming earns at least £20 more per 1,000 sessions than nightly batch carousels, at the low end of the interval | `designs.paired.streaming_vs_precompute.lo >= 20` | 55.3 | ✅ 38 |
+| Failed bag adds fall from at least 50 to at most 5 per 1,000 sessions | `designs.nightly.bag_fail_per_1k - 10 * designs.streaming.bag_fail_per_1k >= 45` | 131.7 | ✅ 126.8 |
+| New arrivals get at least twice the first-day impressions | `designs.streaming.new_item_impressions_24h >= 2 * designs.nightly.new_item_impressions_24h` | 25.5 | ✅ 25.4 |
+| A stock filter that ignores size adds under £5 per 1,000 sessions to a nightly index | `designs.nightly_stock.net_per_1k - designs.nightly.net_per_1k <= 5` | 0 | ✅ 0.1 |
+| The release ladder ships the better model and stops both bad ones | `release.right_calls.platform == 3` | 3 | ✅ 3 |
+| No session is shown a model that should not ship | `release.exposed_to_wrong_model.platform == 0` | 0 | ❌ 1.024e+04 |
+| A two-week conversion A/B ships the model that sells more and keeps less | `release.candidates.cand_trend.stages.ab.ship == 1` | 1 | ✅ 1 |
+| Shipped to everyone, the trend chaser loses value after returns (whole interval below zero) | `release.candidates.cand_trend.oracle_net_vs_prod.hi < 0` | -80.3 | ✅ -51.4 |
+| The canary, judged on value after predicted returns, stops the trend chaser | `release.candidates.cand_trend.stages.canary.pass == 0` | 0 | ✅ 0 |
+| The shadow skew check stops the model with prices in pence before any customer sees it | `release.candidates.cand_skew.stages.shadow.pass == 0` | 0 | ✅ 0 |
+| The genuinely better model ships through the ladder | `release.candidates.cand_better.paths.platform.ship == 1` | 1 | ❌ 0 |
+| Across the three candidates the ladder is worth at least £40 per 1,000 sessions more than a conversion A/B | `release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.ab_conversion >= 40` | 92.8 | ✅ 80.1 |
+| and at least £40 more than shipping on offline metrics | `release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.offline_only >= 40` | 127.3 | ✅ 115.8 |
+| The freshness SLO pages within an hour of the consumer stopping | `incident.slo_alert.detected_after_hours <= 1` | 1 | ✅ 1 |
+| Without an alert the stock view is stale for at least 12 hours | `incident.no_alert.hours_stale >= 12` | 39 | ✅ 39 |
+| With the page and runbook, extra failed bag adds are under a fifth of the unalerted incident's | `5 * incident.slo_alert.vs_clean.failed_bag_adds_extra <= incident.no_alert.vs_clean.failed_bag_adds_extra` | 0 | ✅ 0 |
+| Keyed by brand, the stock stream lags at least 5 minutes more at peak than keyed by item | `incident.brand_key.max_lag_minutes - incident.brand_key.item_key_max_lag_minutes >= 5` | 23.3 | ❌ 2 |
+| Scheduled floors plus shedding keep every minute of the peak inside the latency SLO | `capacity.hpa_prescale_shed.minutes_over_slo == 0` | 0 | ✅ 0 |
+| CPU autoscaling alone spends at least 5 minutes over the SLO | `capacity.hpa.minutes_over_slo >= 5` | 22 | ✅ 23 |
+| and the planned fleet costs under half of a fleet sized for the peak all week | `2 * capacity.hpa_prescale_shed.cost_gbp <= capacity.static_peak.cost_gbp` | 438 | ✅ 438 |
+| A fleet sized for a normal evening fails at least 5% of peak-week requests | `capacity.static_normal.error_share >= 0.05` | 0.2325 | ✅ 0.233 |
 
 ## Limits
 

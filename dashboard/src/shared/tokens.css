@@ -26,6 +26,6 @@
 html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
 h1, h2, h3 { margin: 0; line-height: 1.15; }
 code, .id { font-family: var(--mono); font-size: 0.86em; }
-.num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: lining-nums; }
 :focus-visible { outline: 3px solid var(--denim); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

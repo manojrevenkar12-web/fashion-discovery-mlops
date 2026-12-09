@@ -1,0 +1,194 @@
+[
+ {
+  "check": "designs.streaming.oos_slot_share <= 0.01",
+  "holds": true,
+  "id": "streaming_shows_no_sold_out_sizes",
+  "lhs": 0.0,
+  "rhs": 0.01,
+  "says": "With streaming, size-aware stock, under 1% of recommendation slots show a size that has sold out"
+ },
+ {
+  "check": "designs.nightly.oos_slot_share >= 0.10",
+  "holds": true,
+  "id": "nightly_shows_many_sold_out_sizes",
+  "lhs": 0.2073,
+  "rhs": 0.1,
+  "says": "A nightly index shows a sold-out size in at least 10% of slots"
+ },
+ {
+  "check": "designs.paired.streaming_vs_nightly.lo > 0",
+  "holds": true,
+  "id": "streaming_beats_nightly_after_returns",
+  "lhs": 8.5,
+  "rhs": 0.0,
+  "says": "Streaming earns more per session after returns than a nightly index (95% interval above zero)"
+ },
+ {
+  "check": "designs.paired.streaming_vs_precompute.lo >= 20",
+  "holds": true,
+  "id": "streaming_beats_batch_carousels",
+  "lhs": 38.0,
+  "rhs": 20.0,
+  "says": "Streaming earns at least \u00a320 more per 1,000 sessions than nightly batch carousels, at the low end of the interval"
+ },
+ {
+  "check": "designs.nightly.bag_fail_per_1k - 10 * designs.streaming.bag_fail_per_1k >= 45",
+  "holds": true,
+  "id": "failed_bag_adds_disappear",
+  "lhs": 126.83999999999999,
+  "rhs": 45.0,
+  "says": "Failed bag adds fall from at least 50 to at most 5 per 1,000 sessions"
+ },
+ {
+  "check": "designs.streaming.new_item_impressions_24h >= 2 * designs.nightly.new_item_impressions_24h",
+  "holds": true,
+  "id": "new_arrivals_seen_on_day_one",
+  "lhs": 25.4,
+  "rhs": 11.8,
+  "says": "New arrivals get at least twice the first-day impressions"
+ },
+ {
+  "check": "designs.nightly_stock.net_per_1k - designs.nightly.net_per_1k <= 5",
+  "holds": true,
+  "id": "size_blind_stock_filter_barely_helps",
+  "lhs": 0.09999999999999432,
+  "rhs": 5.0,
+  "says": "A stock filter that ignores size adds under \u00a35 per 1,000 sessions to a nightly index"
+ },
+ {
+  "check": "release.right_calls.platform == 3",
+  "holds": true,
+  "id": "ladder_decides_every_candidate_right",
+  "lhs": 3.0,
+  "rhs": 3.0,
+  "says": "The release ladder ships the better model and stops both bad ones"
+ },
+ {
+  "check": "release.exposed_to_wrong_model.platform == 0",
+  "holds": false,
+  "id": "ladder_exposes_no_customer_to_a_bad_model",
+  "lhs": 10240.0,
+  "rhs": 0.0,
+  "says": "No session is shown a model that should not ship"
+ },
+ {
+  "check": "release.candidates.cand_trend.stages.ab.ship == 1",
+  "holds": true,
+  "id": "conversion_ab_ships_the_trend_chaser",
+  "lhs": 1.0,
+  "rhs": 1.0,
+  "says": "A two-week conversion A/B ships the model that sells more and keeps less"
+ },
+ {
+  "check": "release.candidates.cand_trend.oracle_net_vs_prod.hi < 0",
+  "holds": true,
+  "id": "trend_chaser_loses_after_returns",
+  "lhs": -51.4,
+  "rhs": 0.0,
+  "says": "Shipped to everyone, the trend chaser loses value after returns (whole interval below zero)"
+ },
+ {
+  "check": "release.candidates.cand_trend.stages.canary.pass == 0",
+  "holds": true,
+  "id": "returns_aware_canary_stops_it",
+  "lhs": 0.0,
+  "rhs": 0.0,
+  "says": "The canary, judged on value after predicted returns, stops the trend chaser"
+ },
+ {
+  "check": "release.candidates.cand_skew.stages.shadow.pass == 0",
+  "holds": true,
+  "id": "shadow_stops_the_serving_bug",
+  "lhs": 0.0,
+  "rhs": 0.0,
+  "says": "The shadow skew check stops the model with prices in pence before any customer sees it"
+ },
+ {
+  "check": "release.candidates.cand_better.paths.platform.ship == 1",
+  "holds": false,
+  "id": "better_model_ships",
+  "lhs": 0.0,
+  "rhs": 1.0,
+  "says": "The genuinely better model ships through the ladder"
+ },
+ {
+  "check": "release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.ab_conversion >= 40",
+  "holds": true,
+  "id": "ladder_beats_conversion_ab",
+  "lhs": 80.1,
+  "rhs": 40.0,
+  "says": "Across the three candidates the ladder is worth at least \u00a340 per 1,000 sessions more than a conversion A/B"
+ },
+ {
+  "check": "release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.offline_only >= 40",
+  "holds": true,
+  "id": "ladder_beats_offline_only",
+  "lhs": 115.8,
+  "rhs": 40.0,
+  "says": "and at least \u00a340 more than shipping on offline metrics"
+ },
+ {
+  "check": "incident.slo_alert.detected_after_hours <= 1",
+  "holds": true,
+  "id": "freshness_slo_pages_within_the_hour",
+  "lhs": 1.0,
+  "rhs": 1.0,
+  "says": "The freshness SLO pages within an hour of the consumer stopping"
+ },
+ {
+  "check": "incident.no_alert.hours_stale >= 12",
+  "holds": true,
+  "id": "unalerted_stall_lasts_half_a_day",
+  "lhs": 39.0,
+  "rhs": 12.0,
+  "says": "Without an alert the stock view is stale for at least 12 hours"
+ },
+ {
+  "check": "5 * incident.slo_alert.vs_clean.failed_bag_adds_extra <= incident.no_alert.vs_clean.failed_bag_adds_extra",
+  "holds": true,
+  "id": "alert_and_runbook_prevent_most_failures",
+  "lhs": 0.0,
+  "rhs": 316.0,
+  "says": "With the page and runbook, extra failed bag adds are under a fifth of the unalerted incident's"
+ },
+ {
+  "check": "incident.brand_key.max_lag_minutes - incident.brand_key.item_key_max_lag_minutes >= 5",
+  "holds": false,
+  "id": "brand_keyed_stream_lags_at_peak",
+  "lhs": 2.0,
+  "rhs": 5.0,
+  "says": "Keyed by brand, the stock stream lags at least 5 minutes more at peak than keyed by item"
+ },
+ {
+  "check": "capacity.hpa_prescale_shed.minutes_over_slo == 0",
+  "holds": true,
+  "id": "planned_peak_stays_in_slo",
+  "lhs": 0.0,
+  "rhs": 0.0,
+  "says": "Scheduled floors plus shedding keep every minute of the peak inside the latency SLO"
+ },
+ {
+  "check": "capacity.hpa.minutes_over_slo >= 5",
+  "holds": true,
+  "id": "autoscaling_alone_misses_spikes",
+  "lhs": 23.0,
+  "rhs": 5.0,
+  "says": "CPU autoscaling alone spends at least 5 minutes over the SLO"
+ },
+ {
+  "check": "2 * capacity.hpa_prescale_shed.cost_gbp <= capacity.static_peak.cost_gbp",
+  "holds": true,
+  "id": "planned_peak_costs_under_half_a_peak_fleet",
+  "lhs": 438.0,
+  "rhs": 726.0,
+  "says": "and the planned fleet costs under half of a fleet sized for the peak all week"
+ },
+ {
+  "check": "capacity.static_normal.error_share >= 0.05",
+  "holds": true,
+  "id": "normal_fleet_fails_at_peak",
+  "lhs": 0.233004,
+  "rhs": 0.05,
+  "says": "A fleet sized for a normal evening fails at least 5% of peak-week requests"
+ }
+]

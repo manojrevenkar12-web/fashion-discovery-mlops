@@ -21,7 +21,7 @@ function Ladder({ name, c }: { name: string; c: Candidate }) {
     <article className="ladder">
       <header>
         <h3><span className="id">{name}</span></h3>
-        <p>{CAND_LABEL[name]}. Truth, if shipped to everyone: <b className={c.should_ship ? "good" : "bad"}>{signed(c.oracle_net_vs_prod.diff_per_1k)} £ per 1,000 sessions</b>.</p>
+        <p>{CAND_LABEL[name]}. Truth, if shipped to everyone: <b className={c.oracle_net_vs_prod.diff_per_1k >= 0 ? "good" : "bad"}>{signed(c.oracle_net_vs_prod.diff_per_1k)} £ per 1,000 sessions</b>.</p>
       </header>
       <ol className="rungs">
         {STAGES.map((s, i) => {
