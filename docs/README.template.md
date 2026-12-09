@@ -55,6 +55,16 @@ Service time per request comes from the Go gateway's load test: {{lt_small}} ms 
 
 Keyed by brand instead of item, the same peak with no incident lags up to {{brand_lag}} minutes ({{brand_hours}} hours over the SLO) because one brand's peak lands on one consumer; keyed by item it peaks at {{item_lag}} minutes.
 
+### Dashboard
+
+`cd dashboard && npm ci && npm run dev` opens the same numbers in four views.
+
+| Catalogue freshness | Model releases |
+|---|---|
+| ![Freshness view](docs/screens/freshness.png) | ![Releases view](docs/screens/releases.png) |
+| **Peak and incidents** | **Serving** |
+| ![Peak view](docs/screens/peak.png) | ![Serving view](docs/screens/serving.png) |
+
 ## How it works
 
 ```mermaid

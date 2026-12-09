@@ -77,6 +77,16 @@ Service time per request comes from the Go gateway's load test: 1.1 ms of CPU at
 
 Keyed by brand instead of item, the same peak with no incident lags up to 4 minutes (0 hours over the SLO) because one brand's peak lands on one consumer; keyed by item it peaks at 2 minutes.
 
+### Dashboard
+
+`cd dashboard && npm ci && npm run dev` opens the same numbers in four views.
+
+| Catalogue freshness | Model releases |
+|---|---|
+| ![Freshness view](docs/screens/freshness.png) | ![Releases view](docs/screens/releases.png) |
+| **Peak and incidents** | **Serving** |
+| ![Peak view](docs/screens/peak.png) | ![Serving view](docs/screens/serving.png) |
+
 ## How it works
 
 ```mermaid
