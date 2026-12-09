@@ -1,0 +1,52 @@
+# The simulated retailer. Scaled down from public figures (about 85,000 live products, 5,000 new a week) to keep the
+# study fast: the same weekly churn rate, fewer items and customers. Everything here is truth the platform never reads.
+splits:
+  dev: {seed: 41}
+  heldout: {seed: 4141}
+days: 35
+dim: 16
+items_initial: 8000
+arrivals_per_day: 68            # about 6% of the catalogue a week, as in the public figures
+categories: [dresses, tops, jeans, trousers, coats, jackets, knitwear, trainers, boots, bags, activewear, swimwear]
+brands: 160
+sizes: 6
+stock_mean_per_size: 2.6        # scaled by item popularity; popular sizes sell out within days
+hype:                           # some items go viral for a few days
+  share_viral: 0.08
+  peak: 1.6
+  half_life_days: 3
+customers: 30000
+sessions_per_day: 7000
+search_share: 0.4               # the rest are "you might also like" carousel requests
+slots: {carousel: 16, search: 24}
+anchor_weight: 0.35              # a carousel shopper's intent leans towards the product page they are on
+hours: [1, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.6, 2.4, 2.8, 3.0, 3.1, 3.4, 3.4, 3.2, 3.2, 3.4, 3.8, 4.4, 5.2, 5.8, 5.6, 4.2, 2.4]
+peak:                           # Black Friday weekend to Cyber Monday
+  days: [26, 27, 28, 29]
+  traffic_factor: 3.0
+  hype_boost: 1.4
+behaviour:
+  click_affinity: 3.2
+  click_hype: 1.1
+  click_appeal: 0.9             # some items appeal to almost everyone (log popularity)
+  click_bias: -4.4
+  position_decay: 0.12
+  buy_given_click: 0.22
+  abandon_after_failed_bag_add: 0.35   # a size that turns out to be sold out ends some sessions
+  return_base: 0.10
+  return_misfit: 0.55           # item runs small or large and the customer's fit preference disagrees
+  return_low_affinity: 0.60
+  return_hype: 0.25             # impulse buys of viral items come back more often
+economics:                      # assumed, per order
+  margin_rate: 0.45
+  fulfil_cost: 4.0
+  return_cost: 5.5              # carriage and handling of a free return
+  returns_arrive_days: [5, 14]
+drop:                           # one brand releases a hyped limited collection at noon on a peak day
+  day: 27
+  hour: 12
+  brand: 7
+  items: 40
+  hype: 3.0
+  stock_mean_per_size: 5
+history_days: 7                 # interactions the platform logged before the window opens

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: discovery-gateway
+description: Serving gateway for fashion search and recommendations (retrieval, ranking, size-aware stock filter, fallbacks)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

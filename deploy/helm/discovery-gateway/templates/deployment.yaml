@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "gw.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.min }}
+  selector:
+    matchLabels: {{- include "gw.selector" . | nindent 6 }}
+  strategy:
+    rollingUpdate: {maxSurge: 25%, maxUnavailable: 0}
+  template:
+    metadata:
+      labels:
+        {{- include "gw.selector" . | nindent 8 }}
+        azure.workload.identity/use: "true"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      nodeSelector: {workload: serving}
+      tolerations:
+        - {key: workload, operator: Equal, value: serving, effect: NoSchedule}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "gw.selector" . | nindent 14 }}
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: fetch-snapshot
+          image: mcr.microsoft.com/azure-cli:2.67.0
+          command: ["sh", "-c"]
+          args:
+            - az login --federated-token "$(cat $AZURE_FEDERATED_TOKEN_FILE)" --service-principal -u $AZURE_CLIENT_ID -t $AZURE_TENANT_ID >/dev/null &&
+              az storage blob download --auth-mode login --blob-url "{{ .Values.snapshot.container }}/latest/snapshot.json" -f {{ .Values.snapshot.path }}
+          volumeMounts: [{name: snapshot, mountPath: /snapshot}]
+          securityContext: {allowPrivilegeEscalation: false}
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-snapshot={{ .Values.snapshot.path }}", "-addr=:8080", "-deadline={{ .Values.deadline }}"]
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, failureThreshold: 3}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: snapshot, mountPath: /snapshot, readOnly: true}]
+      volumes:
+        - name: snapshot
+          emptyDir: {}

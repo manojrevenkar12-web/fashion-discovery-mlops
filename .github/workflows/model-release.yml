@@ -1,0 +1,30 @@
+# Run a candidate ranking model through the release ladder (offline floor, shadow skew check, interleaving,
+# returns-aware canary). The job fails, and the model does not ship, if any stage stops it.
+name: model-release
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Model name in configs/platform.yml
+        required: true
+        default: cand_better
+  pull_request:
+    paths: ["configs/platform.yml"]
+
+jobs:
+  ladder:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.candidate)) || fromJSON('["cand_better"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]"
+      - name: Release ladder for ${{ matrix.candidate }}
+        run: fdm release ${{ matrix.candidate }} | tee ladder.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ladder-${{ matrix.candidate }}", path: ladder.json }

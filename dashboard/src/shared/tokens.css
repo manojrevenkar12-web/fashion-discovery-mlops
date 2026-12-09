@@ -1,0 +1,31 @@
+/* Named by job. Denim: the platform as built (streaming, the release ladder). Sky: the nightly status quo. Mustard:
+   peak days and waiting. Brick: failure (sold-out sizes shown, stopped models, errors). Green: shipped, passed. */
+:root {
+  --paper: #f3f4f6;
+  --card: #ffffff;
+  --ink: #15181d;
+  --muted: #5b6472;
+  --rule: #dde1e7;
+  --denim: #27477d;
+  --denim-soft: #e3eaf6;
+  --sky: #7fa3d6;
+  --grey-series: #9aa3b0;
+  --mustard: #b7791f;
+  --mustard-soft: #f6ecd9;
+  --brick: #b4362b;
+  --brick-soft: #f8e1de;
+  --green: #1f7a54;
+  --green-soft: #ddf0e6;
+
+  --font: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r: 8px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
+h1, h2, h3 { margin: 0; line-height: 1.15; }
+code, .id { font-family: var(--mono); font-size: 0.86em; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--denim); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

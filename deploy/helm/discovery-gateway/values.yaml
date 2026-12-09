@@ -1,0 +1,38 @@
+image:
+  repository: acrdiscovery.azurecr.io/discovery-gateway
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  name: discovery-gateway
+  clientId: ""            # terraform output gateway_client_id (workload identity)
+
+snapshot:
+  container: ""           # terraform output snapshot_container
+  path: /snapshot/snapshot.json
+
+deadline: 80ms            # model path budget before the fallback carousel
+resources:
+  requests: {cpu: "2", memory: 2Gi}
+  limits: {memory: 2Gi}
+
+replicas:
+  min: 8                  # normal evening peak with headroom (capacity study)
+  max: 120
+  targetCPU: 60
+
+# Known peaks (Black Friday, Cyber Monday, limited drops): raise the floor before traffic arrives.
+keda:
+  enabled: true
+  prescale:
+    - name: black-friday
+      start: "0 6 27 11 *"
+      end: "0 23 30 11 *"
+      replicas: 40
+    - name: limited-drop
+      start: "45 11 * * *"
+      end: "30 13 * * *"
+      replicas: 20
+
+pdb:
+  minAvailable: 75%

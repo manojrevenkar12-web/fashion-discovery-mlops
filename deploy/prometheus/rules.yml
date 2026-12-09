@@ -1,0 +1,45 @@
+# SLOs for the discovery gateway, as multi-window burn-rate alerts (fast: 1h/5m at 14.4x, slow: 6h/30m at 6x).
+groups:
+  - name: discovery-slo-recording
+    rules:
+      - record: discovery:latency_good_ratio:rate5m
+        expr: sum(rate(discovery_request_duration_ms_bucket{le="120"}[5m])) / sum(rate(discovery_request_duration_ms_count[5m]))
+      - record: discovery:latency_good_ratio:rate1h
+        expr: sum(rate(discovery_request_duration_ms_bucket{le="120"}[1h])) / sum(rate(discovery_request_duration_ms_count[1h]))
+      - record: discovery:latency_good_ratio:rate30m
+        expr: sum(rate(discovery_request_duration_ms_bucket{le="120"}[30m])) / sum(rate(discovery_request_duration_ms_count[30m]))
+      - record: discovery:latency_good_ratio:rate6h
+        expr: sum(rate(discovery_request_duration_ms_bucket{le="120"}[6h])) / sum(rate(discovery_request_duration_ms_count[6h]))
+      - record: discovery:stock_fresh:ratio5m
+        expr: avg_over_time((max(discovery_stock_lag_seconds) <= bool 300)[5m:30s])
+      - record: discovery:stock_fresh:ratio1h
+        expr: avg_over_time((max(discovery_stock_lag_seconds) <= bool 300)[1h:30s])
+      - record: discovery:fallback_ratio:rate5m
+        expr: sum(rate(discovery_fallbacks_total[5m])) / sum(rate(discovery_requests_total[5m]))
+  - name: discovery-slo-alerts
+    rules:
+      - alert: DiscoveryLatencyBudgetBurnFast
+        expr: (1 - discovery:latency_good_ratio:rate1h) > 14.4 * 0.001 and (1 - discovery:latency_good_ratio:rate5m) > 14.4 * 0.001
+        labels: {severity: page, slo: latency_p99_120ms}
+        annotations:
+          summary: Recommendation latency is burning the monthly error budget 14x too fast
+          runbook: docs/RUNBOOK.md#latency
+      - alert: DiscoveryLatencyBudgetBurnSlow
+        expr: (1 - discovery:latency_good_ratio:rate6h) > 6 * 0.001 and (1 - discovery:latency_good_ratio:rate30m) > 6 * 0.001
+        labels: {severity: ticket, slo: latency_p99_120ms}
+        annotations:
+          summary: Recommendation latency budget burning steadily
+          runbook: docs/RUNBOOK.md#latency
+      - alert: DiscoveryStockStale
+        expr: (1 - discovery:stock_fresh:ratio1h) > 14.4 * 0.01 and (1 - discovery:stock_fresh:ratio5m) > 14.4 * 0.01
+        labels: {severity: page, slo: stock_freshness_5m}
+        annotations:
+          summary: Stock events are more than 5 minutes behind; customers will be shown sizes that sold out
+          runbook: docs/RUNBOOK.md#stock-stale
+      - alert: DiscoveryFallbackHigh
+        expr: discovery:fallback_ratio:rate5m > 0.05
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: More than 5% of requests are served the precomputed carousel
+          runbook: docs/RUNBOOK.md#fallbacks

@@ -1,0 +1,12 @@
+.chart { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s4); }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--rule); }
+.chart .axis { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart .band { fill: var(--mustard-soft); }
+.chart .cross { stroke: var(--ink); stroke-width: 1; }
+.legend, .readout { display: flex; flex-wrap: wrap; gap: var(--s4); font-size: 13px; color: var(--muted); }
+.legend { margin-bottom: var(--s2); }
+.legend i, .readout i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+.legend i.dashed { background-image: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.readout { min-height: 24px; padding-top: var(--s2); }
+.readout-x { color: var(--ink); font-weight: 600; }

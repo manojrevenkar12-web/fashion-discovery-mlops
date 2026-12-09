@@ -1,0 +1,25 @@
+{
+ "note": "brute-force retrieval over all items; synthetic catalogue",
+ "runs": [
+  {
+   "items": 10380,
+   "requests": 3000,
+   "concurrency": 2,
+   "cpu_ms_per_request": 1.0954756666666667,
+   "p50_ms": 1.389,
+   "p99_ms": 3.573,
+   "throughput_per_second": 1753.011111102729,
+   "cores": 2
+  },
+  {
+   "items": 85000,
+   "requests": 1000,
+   "concurrency": 2,
+   "cpu_ms_per_request": 10.716805,
+   "p50_ms": 14.51,
+   "p99_ms": 30.01,
+   "throughput_per_second": 181.4286893883216,
+   "cores": 2
+  }
+ ]
+}

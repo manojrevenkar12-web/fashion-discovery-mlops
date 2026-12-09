@@ -1,0 +1,78 @@
+# Written after the dev run (seed 41), committed before the held-out world (seed 4141) was generated, checked once.
+claims:
+  # Catalogue freshness
+  - id: streaming_shows_no_sold_out_sizes
+    says: With streaming, size-aware stock, under 1% of recommendation slots show a size that has sold out
+    check: designs.streaming.oos_slot_share <= 0.01
+  - id: nightly_shows_many_sold_out_sizes
+    says: A nightly index shows a sold-out size in at least 10% of slots
+    check: designs.nightly.oos_slot_share >= 0.10
+  - id: streaming_beats_nightly_after_returns
+    says: Streaming earns more per session after returns than a nightly index (95% interval above zero)
+    check: designs.paired.streaming_vs_nightly.lo > 0
+  - id: streaming_beats_batch_carousels
+    says: Streaming earns at least £20 more per 1,000 sessions than nightly batch carousels, at the low end of the interval
+    check: designs.paired.streaming_vs_precompute.lo >= 20
+  - id: failed_bag_adds_disappear
+    says: Failed bag adds fall from at least 50 to at most 5 per 1,000 sessions
+    check: designs.nightly.bag_fail_per_1k - 10 * designs.streaming.bag_fail_per_1k >= 45
+  - id: new_arrivals_seen_on_day_one
+    says: New arrivals get at least twice the first-day impressions
+    check: designs.streaming.new_item_impressions_24h >= 2 * designs.nightly.new_item_impressions_24h
+  - id: size_blind_stock_filter_barely_helps
+    says: A stock filter that ignores size adds under £5 per 1,000 sessions to a nightly index
+    check: designs.nightly_stock.net_per_1k - designs.nightly.net_per_1k <= 5
+  # Model releases
+  - id: ladder_decides_every_candidate_right
+    says: The release ladder ships the better model and stops both bad ones
+    check: release.right_calls.platform == 3
+  - id: ladder_exposes_no_customer_to_a_bad_model
+    says: No session is shown a model that should not ship
+    check: release.exposed_to_wrong_model.platform == 0
+  - id: conversion_ab_ships_the_trend_chaser
+    says: A two-week conversion A/B ships the model that sells more and keeps less
+    check: release.candidates.cand_trend.stages.ab.ship == 1
+  - id: trend_chaser_loses_after_returns
+    says: Shipped to everyone, the trend chaser loses value after returns (whole interval below zero)
+    check: release.candidates.cand_trend.oracle_net_vs_prod.hi < 0
+  - id: returns_aware_canary_stops_it
+    says: The canary, judged on value after predicted returns, stops the trend chaser
+    check: release.candidates.cand_trend.stages.canary.pass == 0
+  - id: shadow_stops_the_serving_bug
+    says: The shadow skew check stops the model with prices in pence before any customer sees it
+    check: release.candidates.cand_skew.stages.shadow.pass == 0
+  - id: better_model_ships
+    says: The genuinely better model ships through the ladder
+    check: release.candidates.cand_better.paths.platform.ship == 1
+  - id: ladder_beats_conversion_ab
+    says: Across the three candidates the ladder is worth at least £40 per 1,000 sessions more than a conversion A/B
+    check: release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.ab_conversion >= 40
+  - id: ladder_beats_offline_only
+    says: and at least £40 more than shipping on offline metrics
+    check: release.net_vs_prod_total_per_1k.platform - release.net_vs_prod_total_per_1k.offline_only >= 40
+  # Stock stream incident
+  - id: freshness_slo_pages_within_the_hour
+    says: The freshness SLO pages within an hour of the consumer stopping
+    check: incident.slo_alert.detected_after_hours <= 1
+  - id: unalerted_stall_lasts_half_a_day
+    says: Without an alert the stock view is stale for at least 12 hours
+    check: incident.no_alert.hours_stale >= 12
+  - id: alert_and_runbook_prevent_most_failures
+    says: With the page and runbook, extra failed bag adds are under a fifth of the unalerted incident's
+    check: 5 * incident.slo_alert.vs_clean.failed_bag_adds_extra <= incident.no_alert.vs_clean.failed_bag_adds_extra
+  - id: brand_keyed_stream_lags_at_peak
+    says: Keyed by brand, the stock stream lags at least 5 minutes more at peak than keyed by item
+    check: incident.brand_key.max_lag_minutes - incident.brand_key.item_key_max_lag_minutes >= 5
+  # Peak capacity
+  - id: planned_peak_stays_in_slo
+    says: Scheduled floors plus shedding keep every minute of the peak inside the latency SLO
+    check: capacity.hpa_prescale_shed.minutes_over_slo == 0
+  - id: autoscaling_alone_misses_spikes
+    says: CPU autoscaling alone spends at least 5 minutes over the SLO
+    check: capacity.hpa.minutes_over_slo >= 5
+  - id: planned_peak_costs_under_half_a_peak_fleet
+    says: and the planned fleet costs under half of a fleet sized for the peak all week
+    check: 2 * capacity.hpa_prescale_shed.cost_gbp <= capacity.static_peak.cost_gbp
+  - id: normal_fleet_fails_at_peak
+    says: A fleet sized for a normal evening fails at least 5% of peak-week requests
+    check: capacity.static_normal.error_share >= 0.05
